@@ -41,10 +41,10 @@
         <None Include="..\..\README.md" Pack="true" PackagePath="\" />
         <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
         <None Include="..\..\icon.png" Pack="true" PackagePath="\" />
-        <PackageReference Include="Soenneker.Extensions.Configuration" Version="11.0.919" />
-        <PackageReference Include="Soenneker.Extensions.HttpClient" Version="11.0.4218" />
+        <PackageReference Include="Soenneker.Extensions.Configuration" Version="11.0.920" />
+        <PackageReference Include="Soenneker.Extensions.HttpClient" Version="11.0.4220" />
         <PackageReference Include="Soenneker.Utils.HttpClientCache" Version="11.0.2168" />
-        <PackageReference Include="Soenneker.Utils.String" Version="11.0.3333" />
-        <PackageReference Include="Soenneker.Validators.Validator" Version="11.0.756" />
+        <PackageReference Include="Soenneker.Utils.String" Version="11.0.3335" />
+        <PackageReference Include="Soenneker.Validators.Validator" Version="11.0.757" />
     </ItemGroup>
 </Project>
