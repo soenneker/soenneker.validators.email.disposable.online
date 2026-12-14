@@ -30,7 +30,8 @@ public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmail
         _httpClientCache = httpClientCache;
         _config = config;
 
-        _disposableDomains = new AsyncSingleton<HashSet<string>?>(CreateDisposableDomains);
+        _disposableDomains = new AsyncSingleton<HashSet<string>?>(this,
+            static (state, token) => ((EmailDisposableOnlineValidator)state).CreateDisposableDomains(token));
     }
 
     private async ValueTask<HashSet<string>?> CreateDisposableDomains(CancellationToken token)
@@ -40,14 +41,16 @@ public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmail
         if (disposableJsonUri.IsNullOrEmpty())
             disposableJsonUri = "https://raw.githubusercontent.com/disposable/disposable-email-domains/master/domains.json";
 
-        Logger.LogDebug("Getting list of disposable email domains from uri ({uri})...", disposableJsonUri);
+        if (Logger.IsEnabled(LogLevel.Debug))
+            Logger.LogDebug("Getting list of disposable email domains from uri ({uri})...", disposableJsonUri);
 
         HttpClient client = await _httpClientCache.Get(nameof(EmailDisposableOnlineValidator), cancellationToken: token).NoSync();
 
-        HashSet<string> downloadedDomains = await client.SendToTypeWithRetry<HashSet<string>>(disposableJsonUri, 3, logger: Logger, cancellationToken: token).NoSync();
+        List<string> downloadedDomains = await client.SendToTypeWithRetry<List<string>>(disposableJsonUri, 3, logger: Logger, cancellationToken: token).NoSync();
         var domains = new HashSet<string>(downloadedDomains, StringComparer.OrdinalIgnoreCase);
 
-        Logger.LogDebug("Finished retrieving list of disposable domains, count {domains}", domains.Count);
+        if (Logger.IsEnabled(LogLevel.Debug))
+            Logger.LogDebug("Finished retrieving list of disposable domains, count {domains}", domains.Count);
 
         return domains;
     }
