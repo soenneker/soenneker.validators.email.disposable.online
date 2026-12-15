@@ -16,8 +16,6 @@ public static class EmailDisposableOnlineValidatorRegistrar
     /// </summary>
     /// <param name="services">Service collection that receives the registration.</param>
     /// <returns>The same service collection, so additional registrations can be chained.</returns>
-    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("Registers services that use reflection-based serialization.")]
-    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("Registers services that use reflection-based serialization.")]
     public static IServiceCollection AddEmailDisposableOnlineValidatorAsSingleton(this IServiceCollection services)
     {
         services.AddHttpClientCacheAsSingleton().AddStringUtilAsSingleton().TryAddSingleton<IEmailDisposableOnlineValidator, EmailDisposableOnlineValidator>();
