@@ -23,6 +23,8 @@ public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmail
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
 
+    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("The HTTP client serializes or deserializes JSON using runtime type metadata.")]
+    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("The HTTP client serializes or deserializes JSON using runtime type metadata.")]
     public EmailDisposableOnlineValidator(ILogger<Validator.Validator> logger, IHttpClientCache httpClientCache,
         IConfiguration config, IStringUtil stringUtil) : base(logger)
     {
@@ -34,6 +36,8 @@ public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmail
             static (state, token) => ((EmailDisposableOnlineValidator)state).CreateDisposableDomains(token));
     }
 
+    [System.Diagnostics.CodeAnalysis.RequiresDynamicCode("The HTTP client serializes or deserializes JSON using runtime type metadata.")]
+    [System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode("The HTTP client serializes or deserializes JSON using runtime type metadata.")]
     private async ValueTask<HashSet<string>?> CreateDisposableDomains(CancellationToken token)
     {
         string? disposableJsonUri = _config["Validators:Email:Disposable:Uri"];
