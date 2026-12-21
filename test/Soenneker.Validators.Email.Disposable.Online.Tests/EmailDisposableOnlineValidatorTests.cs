@@ -36,4 +36,23 @@ public class EmailDisposableOnlineValidatorTests : HostedUnitTest
         bool? result = await _validator.Validate("blah@gmail.com", cancellationToken);
         result.Should().BeTrue();
     }
+
+    [Test]
+    public async ValueTask Cached_domain_lookup_preserves_malformed_and_mixed_case_results(CancellationToken cancellationToken)
+    {
+        await using var cache = new Soenneker.Utils.HttpClientCache.HttpClientCache();
+        await cache.Get(nameof(EmailDisposableOnlineValidator), static () => new Soenneker.Dtos.HttpClientOptions.HttpClientOptions
+        {
+            DelegatingHandlerFactories = [static () => new DomainListHandler()]
+        }, cancellationToken);
+
+        using var config = new Microsoft.Extensions.Configuration.ConfigurationManager();
+        config["Validators:Email:Disposable:Uri"] = "https://example.invalid/domains.json";
+        await using var validator = new EmailDisposableOnlineValidator(
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Validator.Validator>.Instance, cache, config, new Soenneker.Utils.String.StringUtil());
+
+        (await validator.Validate("a@b@TEMP.INVALID", cancellationToken)).Should().BeFalse();
+        foreach (string? email in new string?[] {null, "a@", "@temp.invalid", "user@other.invalid"})
+            (await validator.Validate(email, cancellationToken)).Should().BeTrue();
+    }
 }

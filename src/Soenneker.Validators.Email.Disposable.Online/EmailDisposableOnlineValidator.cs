@@ -70,15 +70,18 @@ public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmail
             return null;
         }
 
-        string? domain = email is null ? null : _stringUtil.GetDomainFromEmail(email);
-
-        if (domain == null)
+        if (email is null)
             return true;
 
-        if (disposableDomains.Contains(domain))
-            return false;
+        if (_stringUtil is Soenneker.Utils.String.StringUtil)
+        {
+            int at = email.LastIndexOf('@');
+            return at <= 0 || at == email.Length - 1 ||
+                   !disposableDomains.GetAlternateLookup<ReadOnlySpan<char>>().Contains(email.AsSpan(at + 1));
+        }
 
-        return true;
+        string? domain = _stringUtil.GetDomainFromEmail(email);
+        return domain is null || !disposableDomains.Contains(domain);
     }
 
     /// <summary>
