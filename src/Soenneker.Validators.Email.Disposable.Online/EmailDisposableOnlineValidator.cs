@@ -15,7 +15,6 @@ using Soenneker.Validators.Email.Disposable.Online.Abstract;
 
 namespace Soenneker.Validators.Email.Disposable.Online;
 
-/// <inheritdoc cref="IEmailDisposableOnlineValidator" />
 public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmailDisposableOnlineValidator
 {
     private readonly AsyncSingleton<HashSet<string>?> _disposableDomains;
@@ -46,8 +45,8 @@ public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmail
 
         HttpClient client = await _httpClientCache.Get(nameof(EmailDisposableOnlineValidator), cancellationToken: token).NoSync();
 
-        List<string> downloadedDomains = await client.SendToTypeWithRetry(DisposableDomainsJsonContext.Default.ListString, disposableJsonUri, 3, logger: Logger, cancellationToken: token).NoSync();
-        var domains = new HashSet<string>(downloadedDomains, StringComparer.OrdinalIgnoreCase);
+        DisposableDomainBuffer downloadedDomains = await client.SendToTypeWithRetry(DisposableDomainsJsonContext.Default.DisposableDomainBuffer, disposableJsonUri, 3, logger: Logger, cancellationToken: token).NoSync();
+        var domains = downloadedDomains.ToSet();
 
         if (Logger.IsEnabled(LogLevel.Debug))
             Logger.LogDebug("Finished retrieving list of disposable domains, count {domains}", domains.Count);
@@ -64,7 +63,7 @@ public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmail
     {
         HashSet<string>? disposableDomains = await _disposableDomains.Get(cancellationToken).NoSync();
 
-        if (disposableDomains.IsNullOrEmpty())
+        if (disposableDomains is null || disposableDomains.Count == 0)
         {
             Logger.LogWarning("Disposable email domains are not populated; validation is indeterminate");
             return null;

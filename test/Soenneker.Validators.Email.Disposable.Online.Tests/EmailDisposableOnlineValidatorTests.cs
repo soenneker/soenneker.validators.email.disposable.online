@@ -52,6 +52,10 @@ public class EmailDisposableOnlineValidatorTests : HostedUnitTest
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Validator.Validator>.Instance, cache, config, new Soenneker.Utils.String.StringUtil());
 
         (await validator.Validate("a@b@TEMP.INVALID", cancellationToken)).Should().BeFalse();
+        (await validator.Validate("user@CAF\u00c9.invalid", cancellationToken)).Should().BeFalse();
+        (await validator.Validate("user@duplicate.invalid", cancellationToken)).Should().BeFalse();
+        (await validator.Validate("user@domain8999.invalid", cancellationToken)).Should().BeFalse();
+        (await validator.Validate("user@domain4096.invalid", cancellationToken)).Should().BeFalse();
         foreach (string? email in new string?[] {null, "a@", "@temp.invalid", "user@other.invalid"})
             (await validator.Validate(email, cancellationToken)).Should().BeTrue();
     }
