@@ -45,8 +45,8 @@ public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmail
 
         HttpClient client = await _httpClientCache.Get(nameof(EmailDisposableOnlineValidator), cancellationToken: token).NoSync();
 
-        DisposableDomainBuffer downloadedDomains = await client.SendToTypeWithRetry(DisposableDomainsJsonContext.Default.DisposableDomainBuffer, disposableJsonUri, 3, logger: Logger, cancellationToken: token).NoSync();
-        var domains = downloadedDomains.ToSet();
+        List<string> downloadedDomains = await client.SendToTypeWithRetry(DisposableDomainsJsonContext.Default.ListString, disposableJsonUri, 3, logger: Logger, cancellationToken: token).NoSync();
+        var domains = new HashSet<string>(downloadedDomains, StringComparer.OrdinalIgnoreCase);
 
         if (Logger.IsEnabled(LogLevel.Debug))
             Logger.LogDebug("Finished retrieving list of disposable domains, count {domains}", domains.Count);
