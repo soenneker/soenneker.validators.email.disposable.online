@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Net.Http;
+﻿using System.Net.Http;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,7 +16,7 @@ namespace Soenneker.Validators.Email.Disposable.Online;
 
 public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmailDisposableOnlineValidator
 {
-    private readonly AsyncSingleton<HashSet<string>?> _disposableDomains;
+    private readonly AsyncSingleton<DisposableDomainIndex?> _disposableDomains;
     private readonly IStringUtil _stringUtil;
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
@@ -29,11 +28,11 @@ public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmail
         _httpClientCache = httpClientCache;
         _config = config;
 
-        _disposableDomains = new AsyncSingleton<HashSet<string>?>(this,
+        _disposableDomains = new AsyncSingleton<DisposableDomainIndex?>(this,
             static (state, token) => ((EmailDisposableOnlineValidator)state).CreateDisposableDomains(token));
     }
 
-    private async ValueTask<HashSet<string>?> CreateDisposableDomains(CancellationToken token)
+    private async ValueTask<DisposableDomainIndex?> CreateDisposableDomains(CancellationToken token)
     {
         string? disposableJsonUri = _config["Validators:Email:Disposable:Uri"];
 
@@ -45,8 +44,8 @@ public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmail
 
         HttpClient client = await _httpClientCache.Get(nameof(EmailDisposableOnlineValidator), cancellationToken: token).NoSync();
 
-        DisposableDomainBuffer downloadedDomains = await client.SendToTypeWithRetry(DisposableDomainsJsonContext.Default.DisposableDomainBuffer, disposableJsonUri, 3, logger: Logger, cancellationToken: token).NoSync();
-        var domains = downloadedDomains.ToSet();
+        using DisposableDomainBuffer downloadedDomains = await client.SendToTypeWithRetry(DisposableDomainsJsonContext.Default.DisposableDomainBuffer, disposableJsonUri, 3, logger: Logger, cancellationToken: token).NoSync();
+        var domains = DisposableDomainIndex.Create(downloadedDomains);
 
         if (Logger.IsEnabled(LogLevel.Debug))
             Logger.LogDebug("Finished retrieving list of disposable domains, count {domains}", domains.Count);
@@ -61,7 +60,7 @@ public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmail
 
     public async ValueTask<bool?> Validate(string? email, CancellationToken cancellationToken = default)
     {
-        HashSet<string>? disposableDomains = await _disposableDomains.Get(cancellationToken).NoSync();
+        DisposableDomainIndex? disposableDomains = await _disposableDomains.Get(cancellationToken).NoSync();
 
         if (disposableDomains is null || disposableDomains.Count == 0)
         {
@@ -76,7 +75,7 @@ public sealed class EmailDisposableOnlineValidator : Validator.Validator, IEmail
         {
             int at = email.LastIndexOf('@');
             return at <= 0 || at == email.Length - 1 ||
-                   !disposableDomains.GetAlternateLookup<ReadOnlySpan<char>>().Contains(email.AsSpan(at + 1));
+                   !disposableDomains.Contains(email.AsSpan(at + 1));
         }
 
         string? domain = _stringUtil.GetDomainFromEmail(email);

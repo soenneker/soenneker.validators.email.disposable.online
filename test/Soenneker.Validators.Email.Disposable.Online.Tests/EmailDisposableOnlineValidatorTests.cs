@@ -38,12 +38,14 @@ public class EmailDisposableOnlineValidatorTests : HostedUnitTest
     }
 
     [Test]
-    public async ValueTask Cached_domain_lookup_preserves_malformed_and_mixed_case_results(CancellationToken cancellationToken)
+    [Arguments(false)]
+    [Arguments(true)]
+    public async ValueTask Cached_domain_lookup_preserves_malformed_and_mixed_case_results(bool asciiOnly, CancellationToken cancellationToken)
     {
         await using var cache = new Soenneker.Utils.HttpClientCache.HttpClientCache();
-        await cache.Get(nameof(EmailDisposableOnlineValidator), static () => new Soenneker.Dtos.HttpClientOptions.HttpClientOptions
+        await cache.Get(nameof(EmailDisposableOnlineValidator), () => new Soenneker.Dtos.HttpClientOptions.HttpClientOptions
         {
-            DelegatingHandlerFactories = [static () => new DomainListHandler()]
+            DelegatingHandlerFactories = [() => new DomainListHandler(asciiOnly)]
         }, cancellationToken);
 
         using var config = new Microsoft.Extensions.Configuration.ConfigurationManager();
@@ -51,9 +53,15 @@ public class EmailDisposableOnlineValidatorTests : HostedUnitTest
         await using var validator = new EmailDisposableOnlineValidator(
             Microsoft.Extensions.Logging.Abstractions.NullLogger<Validator.Validator>.Instance, cache, config, new Soenneker.Utils.String.StringUtil());
 
-        (await validator.Validate("a@b@TEMP.INVALID", cancellationToken)).Should().BeFalse();
-        (await validator.Validate("user@CAF\u00c9.invalid", cancellationToken)).Should().BeFalse();
-        (await validator.Validate("user@duplicate.invalid", cancellationToken)).Should().BeFalse();
+        if (!asciiOnly)
+        {
+            (await validator.Validate("a@b@TEMP.INVALID", cancellationToken)).Should().BeFalse();
+            (await validator.Validate("user@CAF\u00c9.invalid", cancellationToken)).Should().BeFalse();
+            (await validator.Validate("user@duplicate.invalid", cancellationToken)).Should().BeFalse();
+        }
+
+        (await validator.Validate("user@DOMAIN10.INVALID", cancellationToken)).Should().BeFalse();
+        (await validator.Validate("user@domain8999.invalid.extra", cancellationToken)).Should().BeTrue();
         (await validator.Validate("user@domain8999.invalid", cancellationToken)).Should().BeFalse();
         (await validator.Validate("user@domain4096.invalid", cancellationToken)).Should().BeFalse();
         foreach (string? email in new string?[] {null, "a@", "@temp.invalid", "user@other.invalid"})
